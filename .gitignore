@@ -1,0 +1,65 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Environment variables (IMPORTANT - contains API keys!)
+.env
+
+# Database files
+database/*.db
+database/*.db-journal
+*.sqlite
+*.sqlite3
+
+# Cache directory
+cache/
+*.cache
+
+# Generated reports
+reports/
+
+# IDE settings
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary files
+*.tmp
+*.bak
+*.log
+conversation_*.txt
+
+# Large documentation folder
+docs/
+
+# Backup files
+backup/
+*.backup

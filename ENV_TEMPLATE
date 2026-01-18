@@ -1,0 +1,11 @@
+# PostHog Configuration
+# Copy this file to .env and fill in your actual values
+POSTHOG_HOST=https://eu.posthog.com
+POSTHOG_PROJECT_ID=82829
+POSTHOG_API_KEY=phx_a6XN0eBcy9UdPADpgSBb7A2DW1iy1cA8MAYfWczVt4TGayw
+
+# Database Configuration
+USE_DATABASE=true
+DB_DIR=database
+DB_NAME=adam_conversations.db
+
