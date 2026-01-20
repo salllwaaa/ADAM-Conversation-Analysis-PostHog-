@@ -14,6 +14,7 @@ class ConversationMessage:
     timestamp: Optional[datetime]
     user_message: str
     adam_reply: str
+    client_app: Optional[str] = None
     
     @classmethod
     def from_dict(cls, data: dict) -> 'ConversationMessage':
@@ -28,7 +29,8 @@ class ConversationMessage:
         return cls(
             timestamp=timestamp,
             user_message=data.get('user_message') or '',
-            adam_reply=cls._clean_reply(data.get('adam_reply') or '')
+            adam_reply=cls._clean_reply(data.get('adam_reply') or ''),
+            client_app=data.get('client_app')
         )
     
     @staticmethod
@@ -152,6 +154,14 @@ class Conversation:
         """Get only user messages for insight extraction"""
         return " ".join([m.user_message for m in self.messages if m.user_message])
     
+    def get_unique_sources(self) -> List[str]:
+        """Get all unique client_app sources from messages"""
+        sources = set()
+        for msg in self.messages:
+            if msg.client_app:
+                sources.add(msg.client_app)
+        return sorted(list(sources))
+    
     def get_formatted_thread(self) -> List[Dict[str, str]]:
         """Get conversation as formatted thread"""
         thread = []
@@ -160,6 +170,7 @@ class Conversation:
                 "timestamp": msg.timestamp.strftime("%Y-%m-%d %H:%M") if msg.timestamp else "N/A",
                 "user": msg.user_message,
                 "adam": msg.adam_reply,
+                "client_app": msg.client_app,
             })
         return thread
     

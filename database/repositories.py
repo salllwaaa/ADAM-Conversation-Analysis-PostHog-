@@ -21,7 +21,7 @@ class ConversationRepository:
         Insert multiple conversation records
         
         Args:
-            conversations: List of dicts with keys: phone, user_message, adam_reply, timestamp
+            conversations: List of dicts with keys: phone, user_message, adam_reply, client_app, timestamp
         
         Returns:
             Number of records inserted
@@ -30,8 +30,10 @@ class ConversationRepository:
             return 0
         
         query = """
-            INSERT OR IGNORE INTO conversations (phone, user_message, adam_reply, timestamp)
-            VALUES (?, ?, ?, ?)
+            INSERT INTO conversations (phone, user_message, adam_reply, client_app, timestamp)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(phone, timestamp, user_message) 
+            DO UPDATE SET client_app = excluded.client_app
         """
         
         params_list = [
@@ -39,6 +41,7 @@ class ConversationRepository:
                 conv['phone'],
                 conv.get('user_message'),
                 conv.get('adam_reply'),
+                conv.get('client_app'),
                 conv['timestamp']
             )
             for conv in conversations
@@ -54,7 +57,7 @@ class ConversationRepository:
     def get_by_phone(self, phone: str, start_date: datetime = None) -> List[Dict]:
         """Get all conversations for a specific phone number"""
         query = """
-            SELECT phone, user_message, adam_reply, timestamp
+            SELECT phone, user_message, adam_reply, client_app, timestamp
             FROM conversations
             WHERE phone = ?
         """

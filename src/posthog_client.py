@@ -112,6 +112,8 @@ class PostHogClient:
             distinct_id as phone,
             properties.user_message as user_message,
             properties.reply as adam_reply,
+            properties.wa_message_received as wa_message_received,
+            properties.client_app as client_app,
             timestamp
         FROM events 
         WHERE event = '{EVENTS["MESSAGE_HISTORY"]}'
@@ -149,6 +151,37 @@ class PostHogClient:
             AND timestamp >= toDateTime('{start_str}')
             AND timestamp <= toDateTime('{end_str}')
         ORDER BY timestamp ASC
+        LIMIT {limit}
+        """
+        
+        result = self._query(query, use_cache=False)
+        columns = result.get("columns", [])
+        rows = result.get("results", [])
+        
+        return [dict(zip(columns, row)) for row in rows]
+    
+    def get_message_sources(
+        self,
+        start_date: datetime,
+        end_date: datetime,
+        limit: int = 50000
+    ) -> List[Dict[str, Any]]:
+        """
+        Fetch wa_message_received events to get client_app (message source)
+        """
+        start_str = start_date.strftime('%Y-%m-%d')
+        end_str = end_date.strftime('%Y-%m-%d 23:59:59')
+        
+        query = f"""
+        SELECT 
+            distinct_id as phone,
+            properties.client_app as client_app,
+            timestamp
+        FROM events 
+        WHERE event = 'wa_message_received'
+            AND timestamp >= toDateTime('{start_str}')
+            AND timestamp <= toDateTime('{end_str}')
+        ORDER BY distinct_id, timestamp ASC
         LIMIT {limit}
         """
         

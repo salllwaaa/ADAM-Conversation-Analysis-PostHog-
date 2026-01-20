@@ -10,6 +10,8 @@ CREATE TABLE IF NOT EXISTS conversations (
     phone TEXT NOT NULL,
     user_message TEXT,
     adam_reply TEXT,
+    wa_message_received TEXT,
+    client_app TEXT,
     timestamp TEXT NOT NULL,
     created_at TEXT DEFAULT CURRENT_TIMESTAMP,
     UNIQUE(phone, timestamp, user_message)

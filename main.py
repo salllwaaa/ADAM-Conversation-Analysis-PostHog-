@@ -161,6 +161,53 @@ def main():
         conversions_raw = client.get_conversion_events(start_date, end_date)
         print(f"    [OK] {len(conversions_raw)} conversion events")
         
+        # Fetch message sources (client_app from wa_message_received events)
+        message_sources_raw = client.get_message_sources(start_date, end_date)
+        print(f"    [OK] {len(message_sources_raw)} message source records")
+        
+        # Join client_app with conversations by phone and fuzzy timestamp match
+        # Group sources by phone
+        from dateutil import parser as date_parser
+        sources_by_phone = {}
+        for source in message_sources_raw:
+            phone = source.get('phone')
+            if phone and source.get('client_app'):
+                if phone not in sources_by_phone:
+                    sources_by_phone[phone] = []
+                sources_by_phone[phone].append(source)
+        
+        # Enrich conversations with client_app (match by phone + closest timestamp within 10 seconds)
+        enriched_count = 0
+        for conv in conversations_raw:
+            phone = conv.get('phone')
+            conv_time = conv.get('timestamp')
+            
+            if phone in sources_by_phone and conv_time:
+                try:
+                    conv_dt = date_parser.parse(conv_time) if isinstance(conv_time, str) else conv_time
+                    
+                    # Find closest source within 10 seconds
+                    best_match = None
+                    min_diff = float('inf')
+                    
+                    for source in sources_by_phone[phone]:
+                        source_time = source.get('timestamp')
+                        if source_time:
+                            source_dt = date_parser.parse(source_time) if isinstance(source_time, str) else source_time
+                            diff = abs((conv_dt - source_dt).total_seconds())
+                            
+                            if diff < 10 and diff < min_diff:  # Within 10 seconds
+                                min_diff = diff
+                                best_match = source
+                    
+                    if best_match:
+                        conv['client_app'] = best_match.get('client_app')
+                        enriched_count += 1
+                except:
+                    pass  # Skip if timestamp parsing fails
+        
+        print(f"    [OK] Enriched {enriched_count} conversations with client_app data")
+        
         # Sync to database if available
         if db_available:
             print_step(2.5, 6, "Syncing data to database...")

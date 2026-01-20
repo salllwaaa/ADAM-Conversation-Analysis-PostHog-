@@ -147,6 +147,27 @@ class ReportGenerator:
         wb.save(filepath)
         return filepath
     
+    def _format_sources(self, conv: Conversation) -> str:
+        """Format source information for display"""
+        sources = conv.get_unique_sources()
+        if not sources:
+            return ""
+        
+        # Extract friendly names from URLs (e.g., "beta.adamproperties.ai" -> "beta")
+        friendly_names = []
+        for source in sources:
+            if '://' in source:
+                # Extract domain from URL
+                domain = source.split('://')[1].split('/')[0]
+                # Get the first part (subdomain or main domain)
+                friendly_name = domain.split('.')[0]
+            else:
+                friendly_name = source
+            friendly_names.append(friendly_name)
+        
+        sources_text = ', '.join(friendly_names)
+        return f'<span class="sources-label">Sources: {sources_text}</span>'
+    
     def _generate_html_dashboard(
         self,
         conversations: Dict[str, Conversation],
@@ -190,9 +211,21 @@ class ReportGenerator:
             # Show LAST 30 messages (most recent) instead of first 20
             messages_to_show = thread[-30:] if len(thread) > 30 else thread
             for msg in messages_to_show:
+                # Format source badge if client_app exists
+                source_badge = ''
+                if msg.get('client_app'):
+                    # Extract friendly name from URL
+                    source = msg['client_app']
+                    if '://' in source:
+                        domain = source.split('://')[1].split('/')[0]
+                        friendly_name = domain.split('.')[0]
+                    else:
+                        friendly_name = source
+                    source_badge = f'<span class="source-badge">{friendly_name}</span>'
+                
                 conv_html.append(f"""
                 <div class="message">
-                    <div class="msg-time">{msg['timestamp']}</div>
+                    <div class="msg-time">{msg['timestamp']} {source_badge}</div>
                     <div class="msg-user"><strong>User:</strong> {msg['user']}</div>
                     <div class="msg-adam"><strong>Adam:</strong> {msg['adam'][:300]}{'...' if len(msg['adam']) > 300 else ''}</div>
                 </div>
@@ -236,6 +269,9 @@ class ReportGenerator:
                     <span>{conv.session_duration_minutes} min</span>
                     <span>First: {conv.first_contact.strftime('%b %d, %H:%M') if conv.first_contact else 'N/A'}</span>
                     <span>Last: {conv.last_contact.strftime('%b %d, %H:%M') if conv.last_contact else 'N/A'}</span>
+                </div>
+                <div class="lead-sources">
+                    {self._format_sources(conv)}
                 </div>
                 <div class="lead-stage">
                     <span class="stage-badge" style="background: {score.stage_color if score else '#757575'}">{score.stage if score else 'N/A'}</span>
@@ -382,6 +418,30 @@ class ReportGenerator:
         .msg-time {{ font-size: 0.75rem; color: var(--text-light); }}
         .msg-user {{ margin: 0.25rem 0; }}
         .msg-adam {{ color: var(--text-light); font-size: 0.9rem; }}
+        
+        .source-badge {{
+            background: #e3f2fd;
+            color: #1976d2;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 0.7rem;
+            margin-left: 8px;
+            font-weight: 500;
+        }}
+        
+        .lead-sources {{
+            margin-bottom: 0.75rem;
+            font-size: 0.85rem;
+        }}
+        
+        .sources-label {{
+            background: #f0f4f8;
+            color: #455a64;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }}
         
         .footer {{ text-align: center; padding: 2rem; color: var(--text-light); font-size: 0.85rem; }}
         
